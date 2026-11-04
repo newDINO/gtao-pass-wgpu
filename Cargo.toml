@@ -12,3 +12,6 @@ categories = ["graphics", "rendering", "game-development"]
 [dependencies]
 wgpu = "30"
 bytemuck = { version = "1", features = ["derive"] }
+
+[profile.dev]
+debug = false
