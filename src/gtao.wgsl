@@ -5,10 +5,12 @@
 // Shared declarations live in wgsl/common.wgsl and are prepended by
 // src/pipeline.rs.
 
-// Depth is bound as an unfilterable float texture rather than
-// texture_depth_2d so that textureLoad works on the GL backend.
+// Depth is bound as an unfilterable float texture with a regular sampler. WebGL2 cannot
+// textureLoad depth textures, and textureLoad on a depth texture bound as float also returns 0.
+// Sampling through a Nearest sampler works on WebGL2, Vulkan and GL.
 @group(0) @binding(1) var t_depth: texture_2d<f32>;
 @group(0) @binding(2) var t_normal: texture_2d<f32>;
+@group(0) @binding(3) var s_depth: sampler;
 
 const DIRECTIONS: i32 = 3;
 const STEPS: i32 = 6;

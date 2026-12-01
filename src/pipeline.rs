@@ -43,13 +43,23 @@ fn texture_entry(binding: u32, sample_type: wgpu::TextureSampleType) -> wgpu::Bi
 }
 
 fn depth_texture_entry(binding: u32) -> wgpu::BindGroupLayoutEntry {
-    // Depth textures are bound as unfilterable float textures instead of using
-    // `TextureSampleType::Depth`, because `textureLoad` on depth textures is
-    // not supported by the GLSL backend.
+    // Depth is bound as an unfilterable float texture and sampled with a Nearest sampler.
+    // This avoids `textureLoad` on depth textures, which is unsupported on GL and returns
+    // zero on WebGL2 even when the view is bound as a float texture.
     texture_entry(
         binding,
         wgpu::TextureSampleType::Float { filterable: false },
     )
+}
+
+fn sampler_entry(binding: u32) -> wgpu::BindGroupLayoutEntry {
+    // Non-filtering matches the unfilterable depth texture sample type.
+    wgpu::BindGroupLayoutEntry {
+        binding,
+        visibility: wgpu::ShaderStages::FRAGMENT,
+        ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::NonFiltering),
+        count: None,
+    }
 }
 
 fn is_filterable(sample_type: wgpu::TextureSampleType) -> bool {
@@ -140,6 +150,7 @@ pub(crate) fn create_gtao_bind_group_layout(device: &wgpu::Device) -> wgpu::Bind
             uniform_entry(0),
             depth_texture_entry(1),
             texture_entry(2, wgpu::TextureSampleType::Float { filterable: false }),
+            sampler_entry(3),
         ],
     })
 }
@@ -166,6 +177,7 @@ pub(crate) fn create_denoise_bind_group_layout(
                 }),
                 count: None,
             },
+            sampler_entry(5),
         ],
     })
 }
@@ -274,6 +286,7 @@ pub(crate) fn create_gtao_bind_group(
     uniform_buffer: &wgpu::Buffer,
     depth_view: &wgpu::TextureView,
     normal_view: &wgpu::TextureView,
+    depth_sampler: &wgpu::Sampler,
 ) -> wgpu::BindGroup {
     device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("gtao bind group"),
@@ -291,6 +304,10 @@ pub(crate) fn create_gtao_bind_group(
                 binding: 2,
                 resource: wgpu::BindingResource::TextureView(normal_view),
             },
+            wgpu::BindGroupEntry {
+                binding: 3,
+                resource: wgpu::BindingResource::Sampler(depth_sampler),
+            },
         ],
     })
 }
@@ -303,6 +320,7 @@ pub(crate) fn create_denoise_bind_group(
     depth_view: &wgpu::TextureView,
     normal_view: &wgpu::TextureView,
     sampler: &wgpu::Sampler,
+    depth_sampler: &wgpu::Sampler,
 ) -> wgpu::BindGroup {
     device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("gtao denoise bind group"),
@@ -327,6 +345,10 @@ pub(crate) fn create_denoise_bind_group(
             wgpu::BindGroupEntry {
                 binding: 4,
                 resource: wgpu::BindingResource::Sampler(sampler),
+            },
+            wgpu::BindGroupEntry {
+                binding: 5,
+                resource: wgpu::BindingResource::Sampler(depth_sampler),
             },
         ],
     })

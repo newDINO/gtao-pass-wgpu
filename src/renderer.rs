@@ -53,6 +53,7 @@ pub struct GtaoRenderer {
     ao_final_view: Option<wgpu::TextureView>,
 
     sampler: wgpu::Sampler,
+    depth_sampler: wgpu::Sampler,
     ao_format: wgpu::TextureFormat,
     ao_size: (u32, u32),
     resolution_scale: f32,
@@ -148,12 +149,23 @@ impl GtaoRenderer {
             .or(dummy_normal.as_ref())
             .expect("normal view is always available");
 
+        let depth_sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some("gtao depth sampler"),
+            address_mode_u: wgpu::AddressMode::ClampToEdge,
+            address_mode_v: wgpu::AddressMode::ClampToEdge,
+            address_mode_w: wgpu::AddressMode::ClampToEdge,
+            mag_filter: wgpu::FilterMode::Nearest,
+            min_filter: wgpu::FilterMode::Nearest,
+            ..Default::default()
+        });
+
         let gtao_bind_group = create_gtao_bind_group(
             device,
             &gtao_bind_group_layout,
             &uniform_buffer,
             descriptor.depth_input,
             normal_view,
+            &depth_sampler,
         );
 
         let sampler = create_sampler(device, descriptor.ao_format);
@@ -166,6 +178,7 @@ impl GtaoRenderer {
                 descriptor.depth_input,
                 normal_view,
                 &sampler,
+                &depth_sampler,
             )
         });
 
@@ -180,6 +193,7 @@ impl GtaoRenderer {
             ao_raw_view,
             ao_final_view,
             sampler,
+            depth_sampler,
             ao_format: descriptor.ao_format,
             ao_size,
             resolution_scale: descriptor.resolution_scale,
@@ -279,6 +293,7 @@ impl GtaoRenderer {
             &self.uniform_buffer,
             depth_view,
             normal_view,
+            &self.depth_sampler,
         );
 
         let denoise_bind_group = self.denoise_bind_group_layout.as_ref().map(|layout| {
@@ -290,6 +305,7 @@ impl GtaoRenderer {
                 depth_view,
                 normal_view,
                 &self.sampler,
+                &self.depth_sampler,
             )
         });
 

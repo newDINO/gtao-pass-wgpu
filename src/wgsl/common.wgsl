@@ -68,12 +68,13 @@ fn safe_normalize(v: vec3f) -> vec3f {
 }
 
 fn fetch_depth(p: vec2i) -> f32 {
-    return textureLoad(t_depth, clamp_coord(p, textureDimensions(t_depth)), 0).r;
+    let size = vec2f(textureDimensions(t_depth));
+    let uv = (vec2f(p) + vec2f(0.5)) / size;
+    return textureSampleLevel(t_depth, s_depth, uv, 0.0).r;
 }
 
 fn get_depth(uv: vec2f) -> f32 {
-    let size = vec2f(textureDimensions(t_depth));
-    return fetch_depth(vec2i(uv * size));
+    return textureSampleLevel(t_depth, s_depth, uv, 0.0).r;
 }
 
 fn get_view_position(uv: vec2f, depth: f32) -> vec3f {

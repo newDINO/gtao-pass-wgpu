@@ -6,11 +6,11 @@
 // src/pipeline.rs.
 
 @group(0) @binding(1) var t_ao: texture_2d<f32>;
-// Depth is bound as an unfilterable float texture rather than
-// texture_depth_2d so that textureLoad works on the GL backend.
+// Depth is bound as an unfilterable float texture and sampled with a Nearest sampler.
 @group(0) @binding(2) var t_depth: texture_2d<f32>;
 @group(0) @binding(3) var t_normal: texture_2d<f32>;
 @group(0) @binding(4) var s_ao: sampler;
+@group(0) @binding(5) var s_depth: sampler;
 
 const SAMPLES: i32 = 16;
 
